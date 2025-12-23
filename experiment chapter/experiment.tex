@@ -1,0 +1,318 @@
+\documentclass{report}
+
+
+% --- پکیج‌های لازم ---
+\usepackage[utf8]{inputenc} % برای پشتیبانی از کاراکترهای یونیکد
+\usepackage{graphicx}       % برای وارد کردن عکس
+\usepackage{booktabs}       % برای خطوط زیباتر در جدول (toprule و ...)
+\usepackage{caption}        % برای کنترل بیشتر روی کپشن‌ها
+\usepackage{float}          % برای کنترل موقعیت جدول و شکل
+\usepackage{hyperref}       % برای لینک‌ها و رفرنس‌ها
+\usepackage{xcolor}         % اختیاری، برای رنگ‌ها اگر خواستی
+
+
+\title{Experiments and Results}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+
+\section{Experiments and Results}
+
+This section provides a comprehensive overview of the experimental design, model training process, evaluation metrics, and analysis of results for predicting the emotional attributes — valence and arousal — from food-related images. Our primary model is a deep learning-based Multi-Layer Perceptron (MLP), which takes as input the feature vectors extracted using a pretrained Vision Transformer (ViT).
+
+To assess the performance of the proposed MLP model, we compare it against two classical machine learning baselines: Random Forest (RF) and Support Vector Regression (SVR). This comparative analysis allows us to demonstrate the effectiveness and advantages of deep learning methods over traditional approaches in modeling the emotional perception of visual stimuli.
+
+The experiments are conducted on the FoodPics Extended dataset, and all models are evaluated using three standard regression metrics: Mean Squared Error (MSE), Mean Absolute Error (MAE), and the Coefficient of Determination ($R^2$). Furthermore, we provide visualizations including scatter plots of predicted vs. actual values and error distribution histograms to gain further insights into the predictive capabilities of each model.
+
+Overall, this section aims to validate the superiority of our MLP model in capturing complex relationships between high-level visual features and human emotional responses.
+% اینجا کد خودت میاد
+% 👇 👇 👇 👇 👇 👇 👇 👇 👇 👇 👇 👇 👇
+
+\section{Experimental Setup}
+
+All experiments in this thesis were conducted on a Windows 10 system with the following hardware and software configuration:
+
+\begin{itemize}
+  \item \textbf{Operating System:} Windows 10 Pro, 64-bit
+  \item \textbf{Processor:} Intel Core i7-12700H, 2.3GHz
+  \item \textbf{RAM:} 16GB DDR4
+  \item \textbf{GPU:} NVIDIA GeForce RTX 3060 (Laptop GPU)
+  \item \textbf{Python Version:} 3.10
+  \item \textbf{PyTorch Version:} 2.0.1
+  \item \textbf{Transformers Library:} Huggingface Transformers v4.34
+  \item \textbf{scikit-learn:} 1.3.0
+  \item \textbf{Matplotlib, NumPy, Pandas:} Latest stable versions
+\end{itemize}
+
+The entire workflow was developed and executed using the Visual Studio Code IDE with Git integration and LaTeX Workshop plugin for compilation and documentation. All experiments were performed offline, and results were version-controlled using GitLab.
+
+\bigskip
+\noindent
+\textbf{Reproducibility:} \\
+To ensure reproducibility, a fixed random seed was used for all training and evaluation steps. Additionally, all intermediate files such as extracted features, labels, and model weights were stored with version tags for traceability.
+
+\bigskip
+\noindent
+\textbf{Data Storage and Preprocessing:} \\
+The original dataset, FoodPics Extended, was stored locally and read using Pandas. Image resizing and preprocessing for feature extraction was done using PyTorch and Huggingface ViT processor with normalization to match ImageNet standards.
+
+\bigskip
+\noindent
+\textbf{Environment Isolation:} \\
+A virtual Python environment was created using \texttt{venv} to isolate dependencies and ensure consistent execution across runs.
+
+
+
+\subsection{Model Selection Justification}
+
+The model selection in this study was driven by both theoretical foundations and empirical effectiveness in recent literature. The overall objective was to predict continuous valence and arousal scores from food images, which required robust feature representation and flexible regression modeling.
+
+\subsubsection{Choice of Vision Transformer (ViT)}
+
+Vision Transformers (ViTs) have emerged as a powerful alternative to Convolutional Neural Networks (CNNs) in computer vision tasks due to their ability to capture long-range dependencies and global context via self-attention mechanisms. Unlike CNNs, which operate with local receptive fields, ViTs process images as sequences of patches, allowing them to better model complex visual patterns. 
+
+In this study, a pretrained ViT-Base model was used as a frozen feature extractor. This choice was based on the following reasons:
+\begin{itemize}
+    \item \textbf{Transfer learning efficiency:} The model was pretrained on large-scale datasets such as ImageNet-21k, enabling it to extract rich and generalizable features without the need for fine-tuning.
+    \item \textbf{High-dimensional embeddings:} Each image is converted into a 768-dimensional feature vector, which captures detailed visual semantics.
+    \item \textbf{Reduced training time:} Since the model weights are frozen, only the regression model on top needs to be trained, significantly reducing computational cost.
+\end{itemize}
+
+\subsubsection{Choice of Multi-Layer Perceptron (MLP)}
+
+Given the high-dimensional feature vectors produced by ViT, a Multi-Layer Perceptron (MLP) was selected as the regression model due to its capacity to model complex non-linear relationships between inputs and targets. MLPs are particularly well-suited for structured input data like feature embeddings, and they offer several advantages:
+\begin{itemize}
+    \item \textbf{Simplicity and effectiveness:} MLPs are easier to implement and tune compared to more complex deep learning models like LSTMs or transformers.
+    \item \textbf{Compatibility:} The architecture seamlessly accepts fixed-length feature vectors from ViT.
+    \item \textbf{Flexibility:} With appropriate depth and hidden units, MLPs can approximate a wide range of functions.
+\end{itemize}
+
+\subsubsection{Baseline Models: Random Forest and SVR}
+
+To evaluate the performance of the deep learning model in context, two traditional machine learning regressors were implemented:
+\begin{itemize}
+    \item \textbf{Random Forest (RF):} An ensemble method known for its robustness and ability to handle non-linearity through multiple decision trees. RFs are often used as strong baselines in regression tasks.
+    \item \textbf{Support Vector Regression (SVR):} A kernel-based method that maps input features into a high-dimensional space and finds a hyperplane that fits the data within a certain margin. SVR was chosen to test how a margin-based approach compares with the MLP.
+\end{itemize}
+
+These baseline models provide useful benchmarks to assess whether deep learning architectures offer meaningful improvements over conventional methods.
+
+
+
+
+\section{Hyperparameter Selection}
+
+The choice of hyperparameters plays a critical role in the performance of machine learning models. This section details the specific configurations used for the MLP, Random Forest, and SVR models.
+
+\subsection{MLP Configuration}
+
+The Multi-Layer Perceptron (MLP) was designed as a regression model with the following architecture:
+
+\begin{itemize}
+  \item \textbf{Input Size:} 768 (ViT feature dimensions)
+  \item \textbf{Hidden Layers:} [256, 128]
+  \item \textbf{Output Size:} 2 (Valence and Arousal)
+  \item \textbf{Activation Function:} ReLU
+  \item \textbf{Loss Function:} Mean Squared Error (MSE)
+  \item \textbf{Optimizer:} Adam
+  \item \textbf{Learning Rate:} 0.0005
+  \item \textbf{Epochs:} 200
+  \item \textbf{Batch Size:} Full batch
+  \item \textbf{Weight Initialization:} Xavier uniform
+\end{itemize}
+
+\vspace{0.5em}
+\noindent
+All features were normalized using \texttt{StandardScaler} from scikit-learn before training the MLP.
+
+\subsection{Baseline Models}
+
+The baseline models were configured as follows:
+
+\subsubsection*{Random Forest Regressor}
+\begin{itemize}
+  \item Number of Estimators: 100
+  \item Max Depth: None (nodes expanded until pure)
+  \item Criterion: MSE
+  \item Random State: 42
+\end{itemize}
+
+\subsubsection*{Support Vector Regression (SVR)}
+\begin{itemize}
+  \item Kernel: Radial Basis Function (RBF)
+  \item C: 1.0
+  \item Gamma: scale
+\end{itemize}
+
+These parameters were chosen based on preliminary testing and default values in the literature. While no extensive hyperparameter tuning (e.g., grid search) was performed, the configurations provided strong performance across evaluation metrics.
+
+
+
+\section{Model Evaluation and Comparison}
+
+In this section, we evaluate the performance of the three machine learning models—MLP, Random Forest (RF), and Support Vector Regression (SVR)—using scatter plots and error distribution metrics. Each model was trained and tested on the same dataset to ensure fair comparison.
+
+\subsection{Scatter Plot Analysis}
+
+The scatter plots below illustrate the predicted versus actual values for Valence and Arousal using each model.
+
+\begin{itemize}
+    \item \textbf{MLP Model:} The MLP model shows a strong alignment between the predicted and actual values, with most points clustered near the diagonal line, indicating high accuracy. (See \texttt{mlp\_scatter.png})
+    
+    \item \textbf{Random Forest:} The RF model performs moderately well but exhibits more deviation from the diagonal, particularly in arousal predictions. (See \texttt{rf\_scatter.png}, \texttt{rf\_valence\_scatter.png}, and \texttt{rf\_arousal\_scatter.png})
+    
+    \item \textbf{SVR Model:} The SVR scatter plot indicates larger errors, especially for higher valence values, showing it may be underfitting the data. (See \texttt{svr\_scatter.png})
+\end{itemize}
+\subsubsection{Quantitative Evaluation}
+
+To quantitatively evaluate the model performance, three common regression metrics were calculated: Mean Squared Error (MSE), Mean Absolute Error (MAE), and the Coefficient of Determination ($R^2$). The results are summarized below:
+
+\begin{itemize}
+  \item \textbf{MLP Model:}
+    \begin{itemize}
+      \item Test MSE: 0.0127
+      \item Test MAE: 0.0896
+      \item Test $R^2$: 0.5788
+    \end{itemize}
+
+  \item \textbf{Random Forest Regressor:}
+    \begin{itemize}
+      \item Test MSE: 0.0214
+      \item Test MAE: 0.1189
+      \item Test $R^2$: 0.2898
+    \end{itemize}
+
+  \item \textbf{Support Vector Regressor (SVR):}
+    \begin{itemize}
+      \item Test MSE: 0.0174
+      \item Test MAE: 0.1063
+      \item Test $R^2$: 0.4237
+    \end{itemize}
+\end{itemize}
+
+As shown above, the MLP model outperformed the other two models in all metrics, achieving the lowest error rates and the highest $R^2$ score. These results indicate that MLP offers superior predictive accuracy for both Valence and Arousal regression tasks.
+\subsection{Training and Validation Loss}
+
+The MLP model's training and validation loss curves (shown in \texttt{train\_test\_loss\_curve.png}) demonstrate good convergence and minimal overfitting, reinforcing its superior performance.
+
+\subsection{Error Distribution}
+
+The error distribution plot (\texttt{error\_distribution.png}) shows that the MLP model has the smallest absolute errors, followed by Random Forest and SVR. This further supports the selection of MLP as the best-performing model.
+
+\subsection{Final Model Choice}
+
+Based on both qualitative and quantitative analysis, the Multi-Layer Perceptron (MLP) was selected as the final model for the task due to its better accuracy, lower error distribution, and stable training behavior.
+% 👆 👆 👆 👆 👆 👆 👆 👆 👆 👆 👆 👆 👆
+
+
+
+
+
+\section{Training and Validation Loss Curves}
+
+To gain insight into the learning behavior of the MLP model, we plotted the loss curves over 200 training epochs for both the training and validation sets. This visualization is useful to evaluate convergence, underfitting, or overfitting.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{train_test_loss_curve.png}
+    \caption{Training and validation loss over epochs.}
+    \label{fig:loss_curve}
+\end{figure}
+
+\subsection{Analysis}
+
+Figure~\ref{fig:loss_curve} shows that the training loss consistently decreases and converges smoothly, indicating that the model is effectively minimizing the error on the training data.
+
+The validation loss follows a similar decreasing pattern and stabilizes after approximately 150 epochs. This suggests that the model does not significantly overfit, as there is no large gap between training and validation losses.
+
+The smooth and parallel nature of both curves confirms that the learning rate and model capacity were well-tuned for this regression task.
+
+\section{Comparison with Baseline Models}
+
+To evaluate the effectiveness of the MLP model, we compared it against two classical machine learning regression models: \textbf{Random Forest Regressor} (RF) and \textbf{Support Vector Regression} (SVR). All models were trained on the same feature representations extracted from ViT, and the same preprocessing and evaluation metrics were applied.
+
+\subsection{Quantitative Comparison}
+
+\begin{table}[H]
+\centering
+\caption{Performance comparison across different models}
+\label{tab:model_comparison}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Model} & \textbf{MAE (↓)} & \textbf{MSE (↓)} & \textbf{R\textsuperscript{2} (↑)} \\
+\hline
+MLP & 0.0896 & 0.0127 & 0.5788 \\
+Random Forest & 0.1189 & 0.0214 & 0.2898 \\
+SVR & 0.1068 & 0.0174 & 0.4237 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Visual Comparison}
+
+To better understand how each model performs, we visualize the predicted vs. actual values of valence and arousal for each model.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{mlp_scatter.png}
+    \caption{Predicted vs. Actual (Valence & Arousal) using MLP}
+    \label{fig:mlp_scatter}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{rf_scatter.png}
+    \caption{Predicted vs. Actual (Valence & Arousal) using Random Forest}
+    \label{fig:rf_scatter}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{svr_scatter.png}
+    \caption{Predicted vs. Actual (Valence & Arousal) using SVR}
+    \label{fig:svr_scatter}
+\end{figure}
+
+\subsection{Interpretation}
+
+As seen in Table~\ref{tab:model_comparison}, the MLP model outperforms both Random Forest and SVR across all evaluation metrics.
+
+\begin{itemize}
+    \item The lowest MAE and MSE indicate that MLP has the best average prediction accuracy.
+    \item The highest $R^2$ score shows that MLP captures more variance from the data.
+    \item Scatter plots show that MLP predictions are more tightly aligned with the identity line ($y = x$).
+\end{itemize}
+
+This validates the advantage of deep learning models, especially when leveraging strong feature extractors such as ViT.
+
+\section{Error Analysis and Future Improvements}
+
+While the proposed MLP model significantly outperformed classical baselines, it is important to analyze its limitations and identify areas for further improvement.
+
+\subsection{Prediction Deviations}
+
+Figure~\ref{fig:error_dist} shows the distribution of absolute errors in the predictions for both valence and arousal dimensions. Although the majority of predictions are close to the ground truth, a few outliers exhibit high error margins.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{error_distribution.png}
+    \caption{Distribution of Absolute Errors for Valence and Arousal}
+    \label{fig:error_dist}
+\end{figure}
+
+\subsection{Sources of Error}
+
+The errors can be attributed to several potential factors:
+
+\begin{itemize}
+    \item \textbf{Subjectivity in Labels:} Valence and arousal ratings are inherently subjective, leading to possible inconsistencies in ground truth labels.
+    \item \textbf{Visual Ambiguity:} Some food images may convey mixed emotions or ambiguous content that confuses the model.
+    \item \textbf{Limited Dataset Size:} With only 1,211 images, the dataset may not cover all emotional variances adequately.
+    \item \textbf{Overfitting Risk:} Despite normalization and regularization, a deeper model like MLP might overfit on small datasets.
+\end{itemize}
+
+
+\end{document}
